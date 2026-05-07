@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPIs — Departamento Financeiro | José Rosa</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green: #1D9E75;
+    --green-light: #EAF3DE;
+    --green-text: #3B6D11;
+    --amber: #EF9F27;
+    --amber-light: #FAEEDA;
+    --amber-text: #633806;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --red-text: #A32D2D;
+    --gray: #B4B2A9;
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.1);
+    --text: #1A1A18;
+    --muted: #6B6A63;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header-brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 42px; height: 42px;
+    background: var(--green);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 { font-size: 18px; font-weight: 500; }
+  .header p { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .save-pill {
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    transition: color .3s;
+  }
+  .save-pill.saving { color: var(--green); }
+
+  /* Month tabs */
+  .month-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .mtab {
+    flex: 1;
+    min-width: 50px;
+    padding: 7px 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all .2s;
+    font-family: var(--font);
+  }
+  .mtab.active { background: var(--green); color: white; }
+  .mtab:hover:not(.active) { background: var(--bg); color: var(--text); }
+
+  /* Summary cards */
+  .sum-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .sum-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+  }
+  .sum-card .lbl {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 6px;
+  }
+  .sum-card .val { font-size: 28px; font-weight: 500; }
+  .sum-card .sub { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .c-green { color: var(--green); }
+  .c-amber { color: #BA7517; }
+  .c-red { color: var(--red); }
+
+  /* Section label */
+  .sec-lbl {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 10px;
+  }
+
+  /* KPI Table */
+  .kpi-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .kpi-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .kpi-tbl th {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .kpi-tbl td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .kpi-tbl tr:last-child td { border-bottom: none; }
+  .kpi-tbl tr:hover td { background: #FAFAF8; }
+  .kpi-name { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kpi-cat { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* Status pill */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    font-family: var(--font);
+    transition: opacity .15s;
+    white-space: nowrap;
+  }
+  .pill:hover { opacity: .8; }
+  .s-done { background: var(--green-light); color: var(--green-text); }
+  .s-partial { background: var(--amber-light); color: var(--amber-text); }
+  .s-miss { background: var(--red-light); color: var(--red-text); }
+  .s-none { background: #F1EFE8; color: var(--muted); border: 1px dashed var(--border); }
+
+  /* History dots */
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin: 0 2px;
+    transition: transform .15s;
+    cursor: default;
+  }
+  .dot:hover { transform: scale(1.5); }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .legend-i {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend-d { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Bottom charts */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .chart-wrap { position: relative; height: 180px; margin-top: 12px; }
+
+  /* Progress bars */
+  .prow { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .plbl {
+    font-size: 11px;
+    color: var(--muted);
+    width: 110px;
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--mono);
+  }
+  .ptrk {
+    flex: 1;
+    height: 6px;
+    background: var(--bg);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .pfil { height: 100%; border-radius: 3px; transition: width .5s ease; }
+  .ppct { font-size: 11px; color: var(--muted); width: 32px; text-align: right; font-family: var(--mono); }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 2rem;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  @media (max-width: 600px) {
+    .two-col { grid-template-columns: 1fr; }
+    .sum-grid { grid-template-columns: repeat(3, 1fr); }
+    body { padding: 1rem .75rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-brand">
+      <div class="logo">🌾</div>
+      <div>
+        <h1>KPIs — Departamento Financeiro</h1>
+        <p>José Rosa · Grupo Agrícola · Cuamba, Moçambique · 2026</p>
+      </div>
+    </div>
+    <div class="save-pill" id="savePill">A carregar...</div>
+  </div>
+
+  <div class="month-bar" id="monthBar"></div>
+
+  <div class="sum-grid" id="sumGrid"></div>
+
+  <div class="sec-lbl">Acompanhamento de KPIs — clique no estado para actualizar</div>
+  <div class="kpi-wrap">
+    <table class="kpi-tbl">
+      <thead>
+        <tr>
+          <th style="width:42%">KPI</th>
+          <th style="width:14%">Categoria</th>
+          <th style="width:18%">Estado</th>
+          <th style="width:26%">Histórico</th>
+        </tr>
+      </thead>
+      <tbody id="kpiBody"></tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    <div class="legend-i"><div class="legend-d" style="background:#5DCAA5"></div>Atingido</div>
+    <div class="legend-i"><div class="legend-d" style="background:#EF9F27"></div>A cumprir / parcial</div>
+    <div class="legend-i"><div class="legend-d" style="background:#E24B4A"></div>Não atingido</div>
+    <div class="legend-i"><div class="legend-d" style="background:#B4B2A9"></div>Sem dados</div>
+  </div>
+
+  <div class="two-col">
+    <div class="chart-card">
+      <div class="sec-lbl">Evolução mensal</div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="sec-lbl">Progresso por categoria</div>
+      <div id="catProg" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <div class="footer">Actualizado automaticamente · Dados guardados localmente no browser</div>
+</div>
+
+<script>
+const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun'];
+const KPI_DEFS = [
+  {name:'Contabilidade fechada até dia 20',cat:'Contabilidade'},
+  {name:'Cumprimento das obrigações fiscais',cat:'Fiscal'},
+  {name:'Estimativa fecho contas 2025 / optimizações fiscais',cat:'Fiscal'},
+  {name:'Apoio às auditorias externas',cat:'Auditoria'},
+  {name:'Análise mensal dos balancetes',cat:'Contabilidade'},
+  {name:'Controlo de custos vs orçamento',cat:'Controlo'},
+  {name:'Preenchimento quinzenal do QB (dados reais 2026)',cat:'Reporting'},
+  {name:'Revisão P&L e Balanços (reunião 27)',cat:'Reporting'},
+  {name:'Tesouraria controlada semanalmente',cat:'Tesouraria'},
+  {name:'Delegação ao Custódio e Fredson',cat:'Gestão'},
+  {name:'Melhoria dos modelos/reports financeiros',cat:'Reporting'}
+];
+const INITIAL = [
+  ['done','done','done','done','done','partial'],
+  ['done','done','done','partial','done','done'],
+  ['done','done','none','none','none','none'],
+  ['partial','done','none','none','none','none'],
+  ['done','done','done','partial','done','done'],
+  ['partial','partial','done','done','done','done'],
+  ['done','done','done','done','partial','partial'],
+  ['done','done','done','done','done','done'],
+  ['partial','done','done','done','done','done'],
+  ['partial','partial','done','done','partial','done'],
+  ['partial','partial','partial','done','done','done']
+];
+const ST = {
+  done:    {lbl:'Atingido',    cls:'s-done',    col:'#5DCAA5'},
+  partial: {lbl:'A cumprir',   cls:'s-partial', col:'#EF9F27'},
+  miss:    {lbl:'Não atingido',cls:'s-miss',    col:'#E24B4A'},
+  none:    {lbl:'—',           cls:'s-none',    col:'#B4B2A9'}
+};
+const CYCLE = {done:'partial',partial:'miss',miss:'none',none:'done'};
+const STORAGE_KEY = 'kpi_dashboard_jose_rosa_2026';
+
+let kpis = [];
+let curMonth = 0;
+let chartInst = null;
+let saveTimer = null;
+
+function badge(txt, green) {
+  const el = document.getElementById('savePill');
+  el.textContent = txt;
+  el.className = 'save-pill' + (green ? ' saving' : '');
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      kpis = JSON.parse(raw);
+      badge('Dados carregados ✓');
+    } else {
+      kpis = KPI_DEFS.map((k,i) => ({...k, data:[...INITIAL[i]]}));
+      badge('Dados iniciais carregados');
+    }
+  } catch(e) {
+    kpis = KPI_DEFS.map((k,i) => ({...k, data:[...INITIAL[i]]}));
+  }
+  buildUI();
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(kpis));
+    const now = new Date();
+    const hm = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    badge('Guardado às ' + hm + ' ✓', true);
+    setTimeout(()=>badge('Dados guardados'), 3000);
+  } catch(e) {
+    badge('Erro ao guardar');
+  }
+}
+
+function scheduleSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 800);
+}
+
+function calcSum(m) {
+  const d = kpis.map(k => k.data[m]);
+  return {
+    done:    d.filter(s=>s==='done').length,
+    partial: d.filter(s=>s==='partial').length,
+    miss:    d.filter(s=>s==='miss').length
+  };
+}
+
+function buildUI() {
+  // Month bar
+  document.getElementById('monthBar').innerHTML = MONTHS.map((m,i) =>
+    `<button class="mtab${i===curMonth?' active':''}" onclick="selectMonth(${i})">${m}</button>`
+  ).join('');
+  renderAll();
+}
+
+function renderAll() {
+  renderSummary();
+  renderKPIs();
+  renderCatProg();
+  renderChart();
+}
+
+function renderSummary() {
+  const s = calcSum(curMonth);
+  document.getElementById('sumGrid').innerHTML = `
+    <div class="sum-card">
+      <div class="lbl">Atingidos</div>
+      <div class="val c-green">${s.done}<span class="sub"> / ${kpis.length}</span></div>
+    </div>
+    <div class="sum-card">
+      <div class="lbl">A cumprir</div>
+      <div class="val c-amber">${s.partial}<span class="sub"> / ${kpis.length}</span></div>
+    </div>
+    <div class="sum-card">
+      <div class="lbl">Não atingidos</div>
+      <div class="val c-red">${s.miss}<span class="sub"> / ${kpis.length}</span></div>
+    </div>`;
+}
+
+function renderKPIs() {
+  document.getElementById('kpiBody').innerHTML = kpis.map((k,i) => {
+    const s = ST[k.data[curMonth]] || ST.none;
+    const hist = k.data.map((d,mi) => {
+      const c = (ST[d]||ST.none).col;
+      const lbl = (ST[d]||ST.none).lbl;
+      return `<span class="dot" style="background:${c}" title="${MONTHS[mi]}: ${lbl}"></span>`;
+    }).join('');
+    return `<tr>
+      <td><div class="kpi-name" title="${k.name}">${k.name}</div></td>
+      <td><div class="kpi-cat">${k.cat}</div></td>
+      <td><button class="pill ${s.cls}" onclick="cycle(${i})">${s.lbl}</button></td>
+      <td>${hist}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCatProg() {
+  const cats = [...new Set(kpis.map(k=>k.cat))];
+  document.getElementById('catProg').innerHTML = cats.map(cat => {
+    const ks = kpis.filter(k=>k.cat===cat);
+    const active = ks.filter(k=>k.data[curMonth]!=='none');
+    const done = ks.filter(k=>k.data[curMonth]==='done').length;
+    const pct = Math.round(done / (active.length||1) * 100);
+    const col = pct>=80?'#5DCAA5':pct>=50?'#EF9F27':'#E24B4A';
+    return `<div class="prow">
+      <div class="plbl" title="${cat}">${cat}</div>
+      <div class="ptrk"><div class="pfil" style="width:${pct}%;background:${col}"></div></div>
+      <div class="ppct">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderChart() {
+  if (chartInst) { chartInst.destroy(); chartInst = null; }
+  chartInst = new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        {label:'Atingido',   data:MONTHS.map((_,m)=>calcSum(m).done),    backgroundColor:'#5DCAA5',stack:'a'},
+        {label:'A cumprir',  data:MONTHS.map((_,m)=>calcSum(m).partial), backgroundColor:'#EF9F27',stack:'a'},
+        {label:'Não atingido',data:MONTHS.map((_,m)=>calcSum(m).miss),  backgroundColor:'#E24B4A',stack:'a'}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
+      scales:{
+        x:{stacked:true,grid:{display:false},ticks:{font:{size:11},family:'DM Mono'}},
+        y:{stacked:true,max:11,grid:{color:'rgba(0,0,0,0.05)'},ticks:{stepSize:1,font:{size:11}}}
+      }
+    }
+  });
+}
+
+function selectMonth(m) {
+  curMonth = m;
+  document.querySelectorAll('.mtab').forEach((t,i)=>t.classList.toggle('active',i===m));
+  renderAll();
+}
+
+function cycle(i) {
+  kpis[i].data[curMonth] = CYCLE[kpis[i].data[curMonth]] || 'done';
+  renderSummary();
+  renderKPIs();
+  renderCatProg();
+  renderChart();
+  scheduleSave();
+}
+
+load();
+</script>
+</body>
+</html>
